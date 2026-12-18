@@ -1,0 +1,39 @@
+2026-12-18T08:43:38+00:00
+http://backend.food-ordering.svc.cluster.local:8080/actuator/prometheus up 2026-12-18T08:43:37.892591983Z
+Food Ordering Application Performance
+sum(rate(http_server_requests_seconds_count[5m])) [1797583418.162, '4.147855242909409']
+http://localhost:9090/query?g0.expr=sum%28rate%28http_server_requests_seconds_count%5B5m%5D%29%29&g0.tab=1&g0.range_input=30m
+HTTP request rate 19 samples, latest 4.1406548377551555
+histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) [1797583418.181, '0.002064846416666666']
+http://localhost:9090/query?g0.expr=histogram_quantile%280.95%2C+sum+by+%28le%29+%28rate%28http_server_requests_seconds_bucket%5B5m%5D%29%29%29&g0.tab=1&g0.range_input=30m
+P95 HTTP latency 19 samples, latest 0.002254844551677048
+sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) empty vector
+http://localhost:9090/query?g0.expr=sum%28rate%28http_server_requests_seconds_count%7Bstatus%3D~%225..%22%7D%5B5m%5D%29%29&g0.tab=1&g0.range_input=30m
+HTTP 5xx response rate 121 samples, latest 0
+up{job="food-ordering-spring"} [1797583418.217, '1']
+http://localhost:9090/query?g0.expr=up%7Bjob%3D%22food-ordering-spring%22%7D&g0.tab=1&g0.range_input=30m
+Backend scrape availability 20 samples, latest 1
+Live alert: Food API P95 above 1 second 2m (histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))) and (sum(rate(http_server_requests_seconds_count[5m])) >= 1)
+2026-12-18T08:43:38+00:00 Food API P95 above 1 second ok inactive 2026-12-18T08:43:10Z interval 30 hold 120 OK
+NAME                              READY   STATUS    RESTARTS   AGE
+pod/backend-cdd8b565b-tjg4x       1/1     Running   0          13m
+pod/frontend-dcf646754-nzqpp      1/1     Running   0          13m
+pod/grafana-bcdbdb5c9-tk46b       1/1     Running   0          5m53s
+pod/mysql-556b65ddc9-57ksb        1/1     Running   0          23m
+pod/prometheus-6ff87bdbfc-2vdlz   1/1     Running   0          7m31s
+
+NAME                 TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)        AGE
+service/backend      ClusterIP   10.111.179.188   <none>        8080/TCP       13m
+service/frontend     NodePort    10.106.69.193    <none>        80:30080/TCP   13m
+service/grafana      ClusterIP   10.104.176.145   <none>        3000/TCP       5m53s
+service/mysql        ClusterIP   10.108.21.235    <none>        3306/TCP       23m
+service/prometheus   ClusterIP   10.111.203.76    <none>        9090/TCP       7m31s
+
+NAME                               STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/mysql-data   Bound    pvc-d4b87d75-9b96-4217-91e5-df8e35e16b7d   1Gi        RWO            standard       <unset>                 23m
+http_server_requests_seconds_bucket{error="none",exception="none",method="GET",outcome="SUCCESS",status="200",uri="/api/menu",le="17.179869184"} 1169
+http_server_requests_seconds_bucket{error="none",exception="none",method="GET",outcome="SUCCESS",status="200",uri="/api/menu",le="22.906492245"} 1169
+http_server_requests_seconds_bucket{error="none",exception="none",method="GET",outcome="SUCCESS",status="200",uri="/api/menu",le="28.633115306"} 1169
+http_server_requests_seconds_bucket{error="none",exception="none",method="GET",outcome="SUCCESS",status="200",uri="/api/menu",le="30.0"} 1169
+http_server_requests_seconds_bucket{error="none",exception="none",method="GET",outcome="SUCCESS",status="200",uri="/api/menu",le="+Inf"} 1169
+http_server_requests_seconds_count{error="none",exception="none",method="GET",outcome="SUCCESS",status="200",uri="/api/menu"} 1169

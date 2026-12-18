@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: food-ordering
+spec:
+  selector: {app: grafana}
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: food-ordering
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: grafana}
+  template:
+    metadata:
+      labels: {app: grafana}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: grafana
+          image: grafana/grafana:12.1.1
+          ports:
+            - containerPort: 3000
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          readinessProbe:
+            httpGet: {path: /api/health, port: 3000}
+            periodSeconds: 5
+          env:
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: food-grafana, key: password}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            - {name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
+          volumeMounts:
+            - name: food-provision
+              mountPath: /etc/grafana/provisioning
+            - name: food-dashboard
+              mountPath: /etc/food-dashboard
+      volumes:
+        - name: food-provision
+          configMap:
+            name: food-provision
+            items:
+              - {key: source.yaml, path: datasources/source.yaml}
+              - {key: provider.yaml, path: dashboards/provider.yaml}
+              - {key: alert.yaml, path: alerting/alert.yaml}
+        - name: food-dashboard
+          configMap: {name: food-dashboard}

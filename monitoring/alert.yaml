@@ -1,0 +1,41 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: Food API
+    folder: Food Ordering
+    interval: 30s
+    rules:
+      - uid: food-p95
+        title: Food API P95 above 1 second
+        condition: B
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: HTTP P95 above 1 second for two minutes at 1 request/s or more
+        data:
+          - refId: A
+            datasourceUid: food-prom
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              datasource: {type: prometheus, uid: food-prom}
+              instant: true
+              range: false
+              expr: '(histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))) and (sum(rate(http_server_requests_seconds_count[5m])) >= 1)'
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange: {from: 0, to: 0}
+            model:
+              refId: B
+              datasource: {type: __expr__, uid: __expr__}
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [1]}
+                  operator: {type: and}
+                  query: {params: [B]}
+                  reducer: {type: last, params: []}
+                  type: query

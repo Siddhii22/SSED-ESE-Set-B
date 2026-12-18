@@ -217,3 +217,72 @@ Create one Grafana alert rule:
 5. HPA is not required in this Set B paper.
 6. Use the cluster's default StorageClass for PVC provisioning where available. If dynamic provisioning is unavailable, assess the PVC manifest and documented storage limitation fairly.
 7. Award marks for working, verifiable configurations rather than the mere presence of YAML files.
+
+---
+
+# Set B submission guide
+
+**[Final deployment and monitoring report (PDF, 11 pages, 19 screenshots)](Siddhi_Gupta_186_AIML_C_SSED_Set_B_Report.pdf)**
+
+**For examiners deploying from a fresh checkout, run `bash deploy-q1.sh` from the repository root after starting Minikube.** This generates the MySQL credentials before starting the application. Do not run `kubectl apply -f k8s/` because the Secret template requires rendering. Once Q1 is ready, run `bash monitoring/deploy.sh`.
+
+The original examination paper is preserved above. The deployment uses the same Campus Eats application for both questions. See [Q1 results](Q1-README.md) and [Q2 results, PromQL explanations and evidence](monitoring/README.md).
+
+## Fresh setup
+
+Use Linux/amd64 or Ubuntu under WSL, Docker with its daemon running, Minikube, kubectl, Bash, OpenSSL, Python 3, Git and curl. Use the default Minikube profile and default dynamic StorageClass. Leave ports 18080, 9090 and 3000 free. For a new checkout, use these commands after the submission is pushed.
+
+```bash
+git clone https://github.com/Siddhii22/SSED-ESE-Set-B.git
+cd SSED-ESE-Set-B
+```
+
+On the original WSL machine use `cd /mnt/d/SSED-Exam/SSED-ESE-Set-B` instead. Run the remaining commands from the repository root.
+
+```bash
+docker info --format '{{.ServerVersion}}'
+minikube status || minikube start --driver=docker --cpus=2 --memory=3072
+kubectl config use-context minikube
+kubectl get nodes,storageclass
+python3 audit-images.py
+bash deploy-q1.sh
+bash monitoring/deploy.sh
+kubectl -n food-ordering get deploy,pods,svc,pvc
+kubectl -n food-ordering get configmap,secret
+```
+
+The public tags are [siddhi226/food-frontend:q1](https://hub.docker.com/r/siddhi226/food-frontend/tags) and [siddhi226/food-backend:q1](https://hub.docker.com/r/siddhi226/food-backend/tags). No Docker login or image publication is needed to run them. The registry check fetches manifests only. The publisher can rebuild, tag, push and load both using `bash publish-q1.sh` after Docker login. Use a new tag for changed releases. For a local build check without pushing, run `docker build -t food-frontend:local frontend` and `docker build -t food-backend:local backend`.
+
+**Use the deployment scripts.** Do not apply the entire k8s directory. The Q1 script renders the Secret template with random passwords on first deployment and reuses the existing Secret. Keep mysql-auth with mysql-data. A lost password cannot be regenerated for an initialized PVC. The backend uses mysql:3306 and a non-root account. The optional Ingress requires an nginx controller. NodePort 30080 is the default. The monitoring script builds ConfigMaps from repository files and generates a separate Grafana administrator Secret. Anonymous viewers can read the local dashboard. Monitoring history is ephemeral.
+
+## Local access
+
+Start each forward in its own Ubuntu terminal and leave it running. Skip forwards already active. Restart the corresponding forward if a pod is replaced.
+
+```bash
+kubectl -n food-ordering port-forward svc/frontend 18080:80
+kubectl -n food-ordering port-forward svc/prometheus 9090:9090
+kubectl -n food-ordering port-forward svc/grafana 3000:3000
+```
+
+- [Campus Eats](http://localhost:18080/) · [menu](http://localhost:18080/api/menu) · [health](http://localhost:18080/health) · [metrics](http://localhost:18080/actuator/prometheus)
+- [Prometheus targets](http://localhost:9090/targets) · [PromQL](http://localhost:9090/query)
+- [Food Ordering Application Performance](http://localhost:3000/d/food-performance/food-ordering-application-performance) · [alert rule](http://localhost:3000/alerting/grafana/food-p95/view) · [alert list](http://localhost:3000/alerting/list)
+
+## Verification and screenshots
+
+```bash
+bash verify-q1.sh
+minikube ssh -- curl -fsS http://$(minikube ip):30080/api/menu
+kubectl -n food-ordering describe deploy backend | grep -A 10 'Limits:'
+kubectl -n food-ordering exec deploy/prometheus -- promtool check config /etc/prometheus/prometheus.yml
+bash monitoring/traffic.sh 1200
+python3 monitoring/check.py
+python3 -u monitoring/check.py --simulate
+```
+
+Q1 submits one demo order and looks up the returned ID in MySQL. Capture the browser menu and confirmation after clicking **Place demo order**. Docker Desktop may not route the node IP from WSL. The forwarded URL works independently of that route.
+
+Q2 generates bounded menu reads. Wait for at least two 15-second scrapes before checking rates. Capture the UP target, all three queries from the paper, dashboard panels and live rule. The raw 5xx query can return no series. The dashboard uses a zero fallback and a separate scrape availability panel. The cluster lacks kube-state-metrics. The live rule evaluates every 30 seconds with a 1 request/s minimum and a two-minute hold above one second. During the optional simulation, capture Pending and Firing on the alert list. Only the temporary test rule is removed afterward.
+
+See [Prometheus configuration](prometheus/prometheus.yml), [Grafana export](monitoring/dashboard-export.json), [alert definition](monitoring/alert.yaml), [verification output](monitoring/verification.txt) and [simulation log](monitoring/simulation.txt). The provisioning file dashboard.json uses a portable null ID. The export retains Grafana's assigned ID.
